@@ -31,9 +31,13 @@ Start Claude Code and ask, for example, "check this loop before I put it on cron
 
 ## Tests
 
+From the directory where you ran the clone command, run the suite in a virtual environment. The tests use local files and SQLite. They do not send messages.
+
 ```bash
-pip install pytest
-pytest -q
+cd claude-code-skills
+python3 -m venv .venv
+.venv/bin/python -m pip install "pytest>=8"
+.venv/bin/python -m pytest -q
 ```
 
 Tests check every skill's frontmatter, that all text is English and every Python block parses, and run the reference code (including an eight-thread race on the send claim).
