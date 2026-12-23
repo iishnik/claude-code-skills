@@ -1,5 +1,4 @@
 """Every skill has valid frontmatter, English-only text and code blocks that parse."""
-import ast
 import re
 
 import pytest
@@ -35,6 +34,6 @@ def test_english_only(skill):
 
 
 @pytest.mark.parametrize("skill", SKILL_DIRS, ids=lambda p: p.name)
-def test_python_blocks_parse(skill):
+def test_python_blocks_compile(skill):
     for block in CODE_RE.findall((skill / "SKILL.md").read_text(encoding="utf-8")):
-        ast.parse(block)
+        compile(block, f"{skill.name}/SKILL.md", "exec")  # unlike ast.parse, rejects a stray return
