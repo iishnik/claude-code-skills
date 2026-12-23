@@ -22,22 +22,35 @@ Typical incidents: the same post published three times after a restart; a burst 
 [`ledger.py`](ledger.py): SQLite, standard library only, covered by tests in this repository.
 
 ```python
+import logging
+
 from ledger import connect, file_draft, approve, claim, finish, mark_unknown, sha, NotApproved, AlreadyClaimed
+
+log = logging.getLogger(__name__)
+
+
+def publish(text):
+    return "external-id-1"                   # replace with your API call; return the platform's id
+
+
+def send(db, post):
+    try:
+        token, text = claim(db, post)
+    except (NotApproved, AlreadyClaimed) as exc:
+        log.warning("not sending post %s: %r", post, exc)
+        return
+    try:
+        external_id = publish(text)          # the external call; no transaction is open here
+        finish(db, token, external_id)
+    except Exception:
+        log.exception("publish failed")      # never swallow
+        mark_unknown(db, token)              # no automatic retry
+
 
 db = connect("ledger.db")
 post = file_draft(db, "social", "Hello world")
 approve(db, post, sha("Hello world"), who="reviewer")      # the hash the reviewer saw
-
-try:
-    token, text = claim(db, post)
-except (NotApproved, AlreadyClaimed):
-    return                                   # do not send; log it
-try:
-    external_id = publish(text)              # the external call; no transaction is open here
-    finish(db, token, external_id)
-except Exception:
-    log.exception("publish failed")          # never swallow
-    mark_unknown(db, token)                  # no automatic retry
+send(db, post)
 ```
 
 ## Checks before calling it done

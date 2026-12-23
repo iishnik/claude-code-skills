@@ -1,6 +1,11 @@
+import re
+import sqlite3
+import sys
 import threading
 
 import pytest
+
+from conftest import SKILLS
 
 
 @pytest.fixture()
@@ -12,6 +17,16 @@ def approved(ledger, db, text="Hello world"):
     post = ledger.file_draft(db, "social", text)
     ledger.approve(db, post, ledger.sha(text), "reviewer")
     return post
+
+
+def test_skill_example_runs(ledger, tmp_path, monkeypatch):
+    doc = (SKILLS / "approval-ledger/SKILL.md").read_text(encoding="utf-8")
+    example = re.search(r"```python\n(.*?)```", doc, re.S).group(1)
+    monkeypatch.setitem(sys.modules, "ledger", ledger)
+    monkeypatch.chdir(tmp_path)
+    exec(compile(example, "SKILL.md", "exec"), {"__name__": "example"})
+    row = sqlite3.connect("ledger.db").execute("SELECT state, external_id FROM send_claims").fetchone()
+    assert row == ("sent", "external-id-1")
 
 
 def test_claim_once(ledger, db):
